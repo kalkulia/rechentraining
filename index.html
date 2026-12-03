@@ -280,6 +280,7 @@ table.gt td.na{background:#f0f0f0}
 .cbadges .g svg{filter:grayscale(1) brightness(2.2) opacity(.45)}.cbadges svg{width:22mm;height:22mm;display:block;margin:0 auto 1mm}
 .cteam{display:flex;gap:5mm;justify-content:center;flex-wrap:wrap;margin-top:3mm}
 .cteam div{width:28mm;font-size:8.5pt}.cteam img{width:20mm;height:20mm;image-rendering:pixelated;display:block;margin:0 auto}
+.cfer{font-size:11pt;margin-top:3mm;padding:2mm 4mm;border:2px dashed #d4af37;border-radius:3mm;background:#fff8dc}
 .cxmas{font-family:Georgia,serif;font-size:16pt;color:#a12d2d;margin-top:auto}
 .csign{display:flex;justify-content:space-between;width:100%;margin-top:8mm;font-size:10pt;text-align:center}
 .keysgrid{display:grid;grid-template-columns:auto 1fr;gap:.45em 1em;align-items:center;margin:.6em 0 .6em 1em}
@@ -668,6 +669,11 @@ function eye(g,x,y,angry,side){ gR(g,x,y,3,3,"#fff"); gR(g,x+1,y+1,2,2,DK); if(a
 const smile=(g,x,y)=>gX(g,[[x,y],[x+1,y+1],[x+2,y+1],[x+3,y]],DK);
 const frown=(g,x,y)=>gX(g,[[x,y+1],[x+1,y],[x+2,y],[x+3,y+1]],DK);
 const MONS={
+  funkelix:{name:"Funkelix",type:"gold",atk:"Sternschnuppe",noShade:true,pal:{b:"#ffd166",c:"#fff3c4",t:"#9be7ff",t2:"#4cc9f0",e:"#e9a81e"},
+    body:(g,p)=>{ gX(g,[[2,30],[3,29],[4,28],[5,27],[6,26],[7,25],[8,24]],p.t2); gP(g,[[3,27],[9,19],[13,23],[7,29]],p.t); gP(g,[[1,24],[8,18],[10,21],[4,27]],p.t2);
+      const pts=[]; for(let i=0;i<10;i++){ const r=i%2?6.2:14.5, a=-Math.PI/2+i*Math.PI/5; pts.push([17+Math.cos(a)*r,16+Math.sin(a)*r]); } gP(g,pts,p.e);
+      const pi=pts.map(([x,y])=>[17+(x-17)*.82,16+(y-16)*.82]); gP(g,pi,p.b); gE(g,17,17,4.5,3.5,p.c); gX(g,[[28,4],[30,6],[29,2],[4,6],[6,4]],"#fff"); },
+    face:g=>{ eye(g,13,14); eye(g,19,14); smile(g,15,19); gX(g,[[11,18],[23,18]],"#ff9ec4"); }},
   flammli:{name:"Flämmli",type:"fire",pal:{b:"#f4a259",f:"#e4572e",f2:"#ffd166",belly:"#ffe0b2",ft:"#c96a2b"},shiny:{b:"#f9e07a",f:"#4cc9f0",f2:"#bdf3ff"},bow:[20,10],
     body:(g,p)=>{ gP(g,[[7,17],[9,3],[12,9],[16,1],[19,8],[22,4],[25,17]],p.f); gP(g,[[11,16],[13,8],[16,11],[18,7],[21,16]],p.f2); gE(g,16,20,10,9,p.b); gE(g,16,24,5,3.5,p.belly); gR(g,9,27,4,3,p.ft); gR(g,19,27,4,3,p.ft); },
     face:g=>{ eye(g,11,17); eye(g,18,17); smile(g,14,22); }},
@@ -811,6 +817,7 @@ function sprite(sp,o={}){
 const isStarter=m=>["flammli","troepfli","blattli"].includes(lineOf(m));
 const monSpr=(back=false,m=S.mon)=>isStarter(m)?sprite(m.sp,{back,acc:S.monLook.acc,accC:S.monLook.accC,shiny:S.monLook.shiny}):sprite(m.sp,{back});
 const ATKS={
+  funkelix:[{name:"Funkenregen",st:1,lv:1},{name:"Sternschnuppe",st:2,lv:1},{name:"Polarlicht",st:3,lv:1}],
   flammli:[{name:"Funkenflug",st:1,lv:5},{name:"Feuerkreisel",st:2,lv:7},{name:"Flammenformel",st:3,lv:10},{name:"Inferno-Kombi",st:3,lv:15,dmg:90}],
   troepfli:[{name:"Spritzer",st:1,lv:5},{name:"Wasserwirbel",st:2,lv:7},{name:"Flutformel",st:3,lv:10},{name:"Tsunami-Kombi",st:3,lv:15,dmg:90}],
   blattli:[{name:"Blattwurf",st:1,lv:5},{name:"Rankenpeitsche",st:2,lv:7},{name:"Blütensturm",st:3,lv:10},{name:"Wald-Kombi",st:3,lv:15,dmg:90}],
@@ -832,7 +839,8 @@ const lineOf=m=>m.line||m.sp;
 const baseOf=sp=>Object.keys(EVO).find(k=>EVO[k].some(e=>e[1]===sp))||sp;
 const atkDmg=a=>a.dmg||ST_DMG[a.st];
 function nextEvo(m){ const ev=EVO[lineOf(m)]; if(!ev) return null; const forms=[lineOf(m),...ev.map(e=>e[1])], idx=forms.indexOf(m.sp); const nx=ev[idx]; return nx&&m.lvl>=nx[0]?nx[1]:null; }
-const DEX=["flammli","flammaro","infernix","troepfli","tropfaro","ozeanix","blattli","blattaro","florix","kantling","kantrox","kreisel","radianto","wuerfli","quadrox","dreiecko","pyramix","diagonix","diagonator","meterli","meterix","flaecho","flaechorix","literon","skalator","kilox","tonnox","uhrli","uhrturmo","preisli","waagolin","rezeptli","rezeptor","tanko","turbotank","tickto","chronox","arbeitix","kranix"];
+const DEX_EXTRA=["funkelix"];
+const DEX=["flammli","flammaro","infernix","troepfli","tropfaro","ozeanix","blattli","blattaro","florix","kantling","kantrox","kreisel","radianto","wuerfli","quadrox","dreiecko","pyramix","diagonix","diagonator","meterli","meterix","flaecho","flaechorix","literon","skalator","kilox","tonnox","uhrli","uhrturmo","preisli","waagolin","rezeptli","rezeptor","tanko","turbotank","tickto","chronox","arbeitix","kranix","funkelix"];
 const ST_DMG={1:30,2:45,3:65}, ST_TXT={1:"einfache Aufgabe",2:"mittlere Aufgabe",3:"schwierige Aufgabe"};
 const known=()=>ATKS[lineOf(S.mon)].filter(a=>a.lv<=S.mon.lvl);
 const xpNeed=l=>30+l*10;
@@ -896,7 +904,7 @@ const AREAS={
       fill(2,22,12,22,"T"); fill(17,22,27,22,"T");
       [[3,15],[4,15],[5,16],[10,16],[11,16],[20,16],[26,16],[3,7],[4,7],[5,7],[22,7],[23,7],[24,7],[25,8],[2,8],[11,9],[12,19],[17,10],[26,23],[27,24],[2,23]].forEach(([x,y])=>map[y][x]="T");
       fill(14,7,15,30,"="); fill(4,28,25,28,"="); fill(16,15,27,15,"=");
-      if(S.badges.includes("formen")){ map[15][28]="="; map[15][29]="="; } else { map[15][28]="X"; map[15][29]="X"; }
+      if(S.badges.includes("formen")||DEMO()){ map[15][28]="="; map[15][29]="="; } else { map[15][28]="X"; map[15][29]="X"; }
       map[14][27]="s"; fill(22,29,26,31,"~");
       [[8,30],[9,31],[12,30],[17,30],[18,31],[3,30],[19,29],[7,24],[13,25],[17,25],[16,24]].forEach(([x,y])=>{ if(map[y][x]===".") map[y][x]="F"; });
       if(S.settings.finale||S.flags.finaleDone){ map[27][2]="W"; }
@@ -1170,7 +1178,11 @@ function onStep(){
   for(const n of NPCS){ if(!n.trainer||S.beaten[n.id]) continue; const [dx,dy]=DIRS[n.dir];
     if(FLED.has(n.id)) continue;
     for(let i=1;i<=3;i++){ if(P.x===n.x+dx*i&&P.y===n.y+dy*i){ trainerSpots(n); return; } if(blocked(n.x+dx*i,n.y+dy*i)) break; } }
-  if((map[P.y][P.x]==='"'||map[P.y][P.x]===";") && Math.random()<.13) wildEncounter();
+  if((map[P.y][P.x]==='"'||map[P.y][P.x]===";") && Math.random()<.13){
+    if(!DEMO()) return wildEncounter();
+    if(S.flags.demoWild==="off") return;
+    clearKeys(); openPanel(`<h2>Es raschelt im Gras …</h2><p>Ein wilder Zahling versteckt sich hier! Willst du kämpfen?</p><div class="col"><button class="btn" data-act="fight">Kämpfen!</button><button class="btn" data-act="walk">Weiterlaufen</button><button class="btn" data-act="off">Nicht mehr fragen (im Menü wieder einschaltbar)</button></div>`,{name:"wchoice",onAct:a=>{ closePanel(); if(a==="fight") wildEncounter(); if(a==="off"){ S.flags.demoWild="off"; save(); } }});
+  }
 }
 async function changeArea(id,x,y,dir){
   clearKeys(); mode="cut"; INSIDE=null; ROOM=null;
@@ -1181,10 +1193,29 @@ async function changeArea(id,x,y,dir){
 const FLED=new Set();
 function trainerSpots(n){
   clearKeys(); mode="cut"; exclaim={n}; P.dir=opp(n.dir);
-  setTimeout(()=>{ exclaim=null; say(n.name,n.intro,()=>startBattle({kind:"trainer",trainer:n.name,short:n.short,tlook:n.look,say:n.say,after:n.after,...structuredClone(n.battle),tid:n.id,onWin:()=>{ S.beaten[n.id]=true; FLED.delete(n.id); }})); },750);
+  const go=()=>say(n.name,n.intro,()=>startBattle({kind:"trainer",trainer:n.name,short:n.short,tlook:n.look,say:n.say,after:n.after,...structuredClone(n.battle),tid:n.id,onWin:()=>{ S.beaten[n.id]=true; FLED.delete(n.id); }}));
+  setTimeout(()=>{ exclaim=null; if(!DEMO()) return go();
+    openPanel(`<h2>${n.name}</h2><div class="row"><img src="${charURL(n.look)}" style="width:4.5em;image-rendering:pixelated" alt=""><p>«${n.intro[0]}»</p></div><p class="muted">Testkonto: Du kannst kämpfen oder einfach weiterlaufen.</p>
+     <div class="col"><button class="btn" data-act="fight">Kämpfen!</button><button class="btn" data-act="walk">Weiterlaufen</button></div>`,{name:"tchoice",onBack:()=>{ FLED.add(n.id); closePanel(); },onAct:a=>{ closePanel(); if(a==="fight") go(); else FLED.add(n.id); }});
+  },750);
+}
+function bonusOn(){ return FERIEN()&&!S.flags.bonus&&AREA&&AREA.id==="dorf"&&!ROOM&&!INSIDE; }
+function bonusPos(t){ const a=t/2600; return {x:24.5+Math.cos(a)*2.1, y:29.7+Math.sin(a*2)*.6-.4}; }
+let FUNK=null;
+function drawBonus(c,cx,cy,t){ if(!bonusOn()) return; if(!FUNK){ FUNK=new Image(); FUNK.src=sprite("funkelix"); }
+  const b=bonusPos(t), X=b.x*TS-cx, Y=b.y*TS-cy-6+Math.sin(t/300)*3; if(X<-30||Y<-30||X>VW*TS+30||Y>VH*TS+30) return;
+  c.save(); c.globalCompositeOperation="lighter"; const g=c.createRadialGradient(X,Y,0,X,Y,22); g.addColorStop(0,"rgba(255,230,140,.55)"); g.addColorStop(1,"rgba(255,230,140,0)"); c.fillStyle=g; c.beginPath(); c.arc(X,Y,22,0,7); c.fill(); c.restore();
+  for(let i=1;i<6;i++){ const q=bonusPos(t-i*120); c.globalAlpha=.5-i*.08; px(c,i%2?"#fff3c4":"#9be7ff",q.x*TS-cx-1,q.y*TS-cy-6,2,2); } c.globalAlpha=1;
+  if(FUNK.complete) c.drawImage(FUNK,Math.round(X-10),Math.round(Y-10),20,20); }
+function bonusNear(){ if(!bonusOn()) return false; const b=bonusPos(performance.now()); return Math.hypot(b.x-P.x,b.y-P.y)<3.2; }
+function bonusBattle(){ clearKeys();
+  const figs=[...new Set([["dorf",1],["tal","formen"],["insel","einheiten"],["gipfel","dreisatz"]].filter(([a,b])=>b===1||S.badges.includes(b)).flatMap(([a])=>AREAS[a].wild.flatMap(w=>w.figs)))];
+  say("???",["Über dem Weiher funkelt und glitzert es …","Es ist Funkelix, der Ferien-Zahling! Er taucht nur in den Ferien auf.","Funkelix stellt gemischte Aufgaben. Besiege ihn oder fang ihn mit dem Würfelnetz!"],()=>
+    startBattle({kind:"wild",bonus:true,edmg:20,enemies:[{sp:"funkelix",lvl:Math.max(8,S.mon.lvl+1),maxhp:120,hp0:120,figs}]}));
 }
 function interact(){
   const [dx,dy]=DIRS[P.dir], tx=P.x+dx, ty=P.y+dy, n=npcAt(tx,ty);
+  if(!n&&bonusNear()) return bonusBattle();
   if(ROOM&&!n){ const k=ROOM.cats&&ROOM.cats.find(k=>Math.round(k.x)===tx&&Math.round(k.y)===ty&&k.z>-6); if(k) return say(k.name,[pick(k.state==="sleep"?[`Zzz … ${k.name} schläft tief und fest. Pssst!`,`${k.name} schnurrt im Schlaf.`]:[`Miau! ${k.name} reibt sich an deinem Bein.`,`Prrr … ${k.name} lässt sich streicheln.`,`${k.name} schaut dich an und blinzelt langsam. Das heisst: Sie mag dich!`])]);
     const o=OBJS.find(o=>o.act&&tx>=o.x&&tx<o.x+o.w&&ty>=o.y&&ty<o.y+o.h); if(o){ if(o.hint) seenHint(o.hint); o.act(); } return; }
   if(n){ n.dir=opp(P.dir); if(n.hint) seenHint(n.hint); if(n.act){ n.act(); return; } if(n.trainer){ if(S.beaten[n.id]) say(n.name,[n.after]); else { FLED.delete(n.id); trainerSpots(n); } } else say(n.name,n.lines); return; }
@@ -1204,6 +1235,8 @@ function loop(t){
   if(mode!=="battle") render(t);
   requestAnimationFrame(loop);
 }
+function DEMO(){ if(/[?&]nodemo/.test(location.search)) return false; try{ return TESTMODE(); }catch(e){ return false; } }
+function FERIEN(){ const st=S.settings||{}; if(!st.ferien) return false; if(DEMO()) return true; const d=new Date(), m=d.getMonth(); return (m===11&&d.getDate()>=19)||m===0||m===1; }
 const XMAS=()=>!!(S.settings&&S.settings.finale)||!!(S.flags&&!S.flags.xmasEnd&&(S.flags.champion||S.flags.finaleDone));
 function nightLevel(){ const m=(S.flags&&S.flags.tod)||"tag"; if(m==="auto"){ const d=new Date(), h=d.getHours()+d.getMinutes()/60; return h>=21||h<6?.7:h>=18.5||h<7.5?.35:0; } return {tag:0,abend:.35,nacht:.7}[m]||0; }
 function drawNight(lv,cx,cy,t,pxp,pyp){
@@ -1252,6 +1285,7 @@ function render(t){
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
   if(exclaim){ const X=exclaim.n.x*TS-cx+5, Y=exclaim.n.y*TS-cy-11; px(ctx,DK,X-1,Y-1,8,10); px(ctx,"#fff",X,Y,6,8); px(ctx,"#d64045",X+2,Y+1,2,4); px(ctx,"#d64045",X+2,Y+6,2,1); }
   if(NIGHTLV>0) drawNight(NIGHTLV,cx,cy,t,pxp,pyp);
+  if(!ROOM) drawBonus(ctx,cx,cy,t);
   if(!ROOM&&(AREA.snow||xk>0)){ for(let i=0;i<(AREA.snow?40:70);i++){ const sx=((i*53.7+t*.012*(1+i%3))%250)-5, sy=((i*37.3+t*.03*(1+i%2))%186)-5; px(ctx,"#fff",Math.round(sx),Math.round(sy),i%4?1:2,i%4?1:2); } }
   // Schilder über den Türen
   ctx.setTransform(1,0,0,1,0,0); ctx.font='600 15px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -1828,9 +1862,10 @@ function shop(msg=""){
   }});
 }
 function arenaBlock(){
+  if(DEMO()) return null;
   const A=AREA.arena, beat=A.need.filter(id=>S.beaten[id]).length, open=openErrs().length, has=S.badges.includes(A.id);
   if(beat<A.need.length) return [`${A.short} empfängt nur Herausforderer, die ${A.needTxt} besiegt haben.`,`Du hast bisher ${beat} von ${A.need.length} besiegt.`];
-  const pm=passMode(), free=has||(S.unlocked||{})[A.id]||pm==="off"||(pm==="errors"&&open<=S.settings.maxOpen);
+  const pm=passMode(), free=has||FERIEN()||(S.unlocked||{})[A.id]||pm==="off"||(pm==="errors"&&open<=S.settings.maxOpen);
   if(!free) return pm==="always"?[`Halt! ${A.short} empfängt dich erst, wenn deine Lehrperson dich freigegeben hat.`,"Drucke in der Rechenstube dein Fehlerblatt, verbessere es auf Papier und bring es deiner Lehrperson. Sie schaltet dir dann die Arena frei."]:[`Halt! ${A.short} nimmt nur Herausforderer an, die ihre Fehler aufgearbeitet haben.`,`Du hast noch ${open} offene Fehler, erlaubt sind höchstens ${S.settings.maxOpen}.`,"Drucke in der Rechenstube dein Fehlerblatt, verbessere es auf Papier und bring es deiner Lehrperson. Sie schaltet dir dann die Arena frei."];
   return null;
 }
@@ -1848,7 +1883,7 @@ function arena(){
 
 /* ---------- Bootsfahrt ---------- */
 function boatAsk(to){
-  if(to==="insel"&&!S.badges.includes("einheiten")) return say("Kapitänin Wella",["Ahoi! Mit diesem Boot fährt man zur Dreisatz-Insel.","An Bord darf nur, wer den Einheiten-Orden hat. Viel Glück in der Arena!"]);
+  if(to==="insel"&&!S.badges.includes("einheiten")&&!DEMO()) return say("Kapitänin Wella",["Ahoi! Mit diesem Boot fährt man zur Dreisatz-Insel.","An Bord darf nur, wer den Einheiten-Orden hat. Viel Glück in der Arena!"]);
   const q=to==="insel"?(S.flags.insel?"Ahoi! Wieder rüber zur Dreisatz-Insel?":"Ahoi! Mit dem Einheiten-Orden darfst du an Bord. Willst du zur Dreisatz-Insel?"):"Ahoi! Zurück ins Einheiten-Tal?";
   openPanel(`<h2>Boot</h2><div class="row"><img src="${charURL(WELLA)}" style="width:4.5em;image-rendering:pixelated" alt=""><p><b>Kapitänin Wella:</b> «${q}»</p></div>
    <div class="col"><button class="btn" data-act="go">${to==="insel"?"Ja, ablegen zur Insel!":"Ja, zurück ins Tal!"}</button><button class="btn" data-act="close">Noch nicht</button></div>`,{name:"boat",onAct:a=>{ if(a==="close") closePanel(); if(a==="go"){ closePanel(); boatTrip(to); } }});
@@ -1893,7 +1928,7 @@ async function boatTrip(to){
 
 /* ---------- Zahnradbahn ---------- */
 function railAsk(to){
-  if(to==="gipfel"&&!S.badges.includes("dreisatz")) return say("Kondukteur Bruno",["Grüezi! Das ist die Zahnradbahn zum Champion-Gipfel.","Mitfahren darf nur, wer den Dreisatz-Orden hat. Die Dreisatz-Arena ist gleich hier links!"]);
+  if(to==="gipfel"&&!S.badges.includes("dreisatz")&&!DEMO()) return say("Kondukteur Bruno",["Grüezi! Das ist die Zahnradbahn zum Champion-Gipfel.","Mitfahren darf nur, wer den Dreisatz-Orden hat. Die Dreisatz-Arena ist gleich hier links!"]);
   const q=to==="gipfel"?"Grüezi! Alles einsteigen zum Champion-Gipfel? Oben ist es kalt – und die Aufgaben sind gemischt!":"Wieder hinunter zur Dreisatz-Insel?";
   openPanel(`<h2>Zahnradbahn</h2><div class="row"><img src="${charURL(BRUNO)}" style="width:4.5em;image-rendering:pixelated" alt=""><p><b>Kondukteur Bruno:</b> «${q}»</p></div>
    <div class="col"><button class="btn" data-act="go">${to==="gipfel"?"Ja, einsteigen!":"Ja, hinunterfahren!"}</button><button class="btn" data-act="close">Noch nicht</button></div>`,{name:"rail",onAct:a=>{ if(a==="close") closePanel(); if(a==="go"){ closePanel(); railTrip(to); } }});
@@ -2308,6 +2343,7 @@ async function tryCatch(){
     w.remove();
     const m={sp:e.sp,line:baseOf(e.sp),lvl:e.lvl,xp:0,maxhp:50+e.lvl*10+(baseOf(e.sp)!==e.sp?30:0)}; m.hp=Math.max(1,Math.round(m.maxhp/2));
     S.dex[e.sp]="caught";
+    if(e.sp==="funkelix"&&!S.flags.bonus){ S.flags.bonus=1; GAMEMSGS.push("✨ Du hast Funkelix gefangen – den geheimen Ferien-Zahling! Er steht jetzt auch auf deiner Urkunde.","Zeig ihn nach den Ferien deiner Lehrperson!"); }
     if(S.team.length<4){ S.team.push(m); await bmsg(`${eName(e)} ist jetzt in deinem Team!`); }
     else { S.box.push(m); await bmsg(`Dein Team ist voll. ${eName(e)} kommt in deine Box (Menü → Team).`); }
     const mm=S.mon; mm.xp+=15; await bmsg(`${monName()} erhält 15 EP.`); await levelUps(mm);
@@ -2362,6 +2398,8 @@ async function badgeCeremony(id){
 }
 function afterBadge(id){
   loadArea(AREA.id);
+  if(FERIEN()&&!(S.flags.fb||[]).includes(id)){ S.flags.fb=[...(S.flags.fb||[]),id]; save(); const n=S.flags.fb.length;
+    GAMEMSGS.push(`🎁 Ferien-Orden! Gratuliere – das ist schon dein ${n}. Orden in den Ferien!`,"Druck nach den Ferien deine neue Urkunde aus (Menü → Urkunde drucken) und bring sie deiner Lehrperson. Dafür gibt es eine Belohnung!"); }
   if(id==="formen") say("Bauarbeiter Toni",["He, gratuliere zum Formen-Orden!","Ich habe die Absperrung auf dem Formenweg weggeräumt. Der Weg nach Osten ins Einheiten-Tal ist frei!","Dort musst du Längen, Flächen, Volumen, Gewichte und Zeiten umrechnen. Viel Glück!"]);
   if(S.badges.length===2&&!S.flags.musicMsg){ S.flags.musicMsg=1; GAMEMSGS.push("Neu: Im Menü (Taste M) kannst du jetzt Weihnachtsmusik einschalten – aber nur mit Kopfhörern!"); }
   if(id==="einheiten") say("Kapitänin Wella",["Ahoi! Gratuliere zum Einheiten-Orden!","Damit darfst du aufs Boot zur Dreisatz-Insel. Du findest mich unten am Hafen – sprich mich an, dann legen wir ab!"]);
@@ -2454,6 +2492,8 @@ function dexPanel(){
 
 /* ---------- Weihnachtsfinale ---------- */
 function checkFinale(){
+  if(!S.settings.ferien) S.flags.ferMsg=0;
+  else if(FERIEN()&&!S.flags.ferMsg&&S.created){ S.flags.ferMsg=1; NOTICES.push("Schöne Ferien! Der Ferienmodus ist an: Jeder Orden, den du jetzt holst, wird nach den Ferien belohnt.","Neu in den Ferien: Die Arenen öffnen ohne Fehlerblatt – besiege einfach alle Trainer im Gebiet. Dein Fehlerheft bleibt aber, schau ab und zu rein!",S.flags.bonus?"Funkelix hast du schon gefangen – super!":"Und psst … Über dem Weiher von Nullingen soll ein funkelnder Zahling herumschwirren. Er taucht nur in den Ferien auf! Stell dich ans Ufer und drück Enter, wenn er ganz nah ist."); }
   if(S.settings.finale){ if(!S.flags.xmasWas||S.flags.xmasEnd){ S.flags.xmasWas=1; S.flags.xmasEnd=0; S.flags.melt=0; S.flags.meltMsg=0; } }
   else if(S.flags.xmasWas){ S.flags.xmasWas=0; S.flags.xmasEnd=1; S.flags.melt=1; S.flags.meltMsg=0; save(); }
   if(S.settings.finale&&!S.flags.finaleMsg&&S.created){ S.flags.finaleMsg=1; NOTICES.push("Die Weihnachtsferien stehen vor der Tür! Geh nach Hause nach Nullingen – beim Weihnachtsbaum neben deinem Haus wartet eine Überraschung.","Tipp: Im Menü (Taste M) kannst du jetzt Weihnachtsmusik einschalten – aber nur mit Kopfhörern!"); if(AREA.id==="dorf"&&!ROOM) loadArea("dorf"); saveLocal(); }
@@ -2531,9 +2571,15 @@ async function finale(){
   if(S.badges.includes("champion")) await finMsg(`Du bist Champion von Kalkulia, ${S.name}! Der Schlitten bringt dich direkt zum Nordpol.`);
   await finMsg(`Frohe Weihnachten und schöne Ferien, ${S.name}!`);
   await finMsg(`Du hast es dir verdient! ${S.stats.correct} Aufgaben richtig gelöst, ${S.badges.length} von 4 Orden gesammelt und ${S.team.length} Zahling${S.team.length>1?"e":""} im Team.`);
-  await finMsg("Deine Urkunde ist bereit. Du kannst sie jetzt drucken oder als PDF speichern.");
+  if(S.settings.ferien){
+    await finMsg("Ho, ho, ho … aber psst, das Abenteuer ist noch nicht vorbei!");
+    await finMsg("Ab dem ersten Ferientag, dem 19. Dezember, kannst du in Kalkulia weiterspielen. Die Arenen öffnen dann ohne Fehlerblatt – du musst nur die Trainer besiegen.");
+    await finMsg("Für jeden Orden, den du in den Ferien holst, gibt es nach den Ferien eine Belohnung bei deiner Lehrperson. Bring einfach deine neue Urkunde mit!");
+    await finMsg("Und meine Rentiere erzählen von einem funkelnden Zahling, der in den Ferien über dem Weiher von Nullingen herumschwirrt … Halte die Augen offen!");
+  }
+  await finMsg(S.settings.ferien?"Jetzt aber zuerst deine Urkunde: Druck sie aus und gib sie vor den Ferien deiner Lehrperson ab.":"Deine Urkunde ist bereit. Du kannst sie jetzt drucken oder als PDF speichern.");
   S.flags.finaleDone=1; save();
-  openPanel(`<h2>Frohe Weihnachten!</h2><p>Hol dir deine Urkunde. Im Druckfenster kannst du sie auch «Als PDF speichern».</p><div class="col"><button class="btn" data-act="cert">Urkunde drucken</button><button class="btn" data-act="back">Zurück nach Nullingen</button></div>`,{name:"finEnd",closable:false,onBack:()=>{},onAct:a=>{
+  openPanel(`<h2>Frohe Weihnachten!</h2><p>Hol dir deine Urkunde und gib sie vor den Ferien deiner Lehrperson ab. Im Druckfenster kannst du sie auch «Als PDF speichern».</p>${S.settings.ferien?`<p><b>🎁 Ferien-Bonus:</b> Ab dem 19. Dezember kannst du weiterspielen. Jeder neue Orden wird belohnt – nach den Ferien druckst du im Menü einfach eine neue Urkunde und bringst sie mit. Und vielleicht findest du ja den geheimen Ferien-Zahling …</p>`:""}<div class="col"><button class="btn" data-act="cert">Urkunde drucken</button><button class="btn" data-act="back">Zurück nach Nullingen</button></div>`,{name:"finEnd",closable:false,onBack:()=>{},onAct:a=>{
     if(a==="cert") printCert();
     if(a==="back"){ run=false; ov.classList.remove("show"); INSIDE=null; ROOM=null; OBJS=[]; closePanel(); S.pos={x:3,y:27,dir:"left",area:"dorf"}; placePlayer(); save(); }
   }});
@@ -2549,7 +2595,8 @@ function certHTML(){
    <div class="cstats"><div><b>${S.stats.correct}</b><span>Aufgaben richtig</span></div><div><b>${q}&thinsp;%</b><span>Trefferquote</span></div><div><b>${S.badges.length}/4</b><span>Orden</span></div><div><b>${caught}</b><span>Zahlinge im Zahldex</span></div></div>
    <div class="cbadges">${ARENA_ORDER.map(id=>`<div class="${S.badges.includes(id)?"":"g"}">${badgeSVG(id,!S.badges.includes(id))}<span>${BADGES[id].name}</span></div>`).join("")}</div>
    <div class="cteam"><div><img src="${charURL(S.look)}" alt=""><span>${esc(S.name)}</span></div>${S.team.map(m=>`<div><img src="${isStarter(m)?sprite(m.sp,{acc:S.monLook.acc,accC:S.monLook.accC,shiny:S.monLook.shiny}):sprite(m.sp)}" alt=""><span>${MONS[m.sp].name} · Lv. ${m.lvl}</span></div>`).join("")}</div>
-   <div class="cxmas">Frohe Weihnachten und schöne Ferien!</div>
+   ${(S.flags.fb||[]).length||S.flags.bonus?`<div class="cfer">🎁 <b>Ferien-Bonus:</b> ${(S.flags.fb||[]).length?`${S.flags.fb.length} Orden in den Ferien geholt (${S.flags.fb.map(id=>BADGES[id].name).join(", ")})`:""}${(S.flags.fb||[]).length&&S.flags.bonus?" · ":""}${S.flags.bonus?"geheimen Ferien-Zahling Funkelix gefangen ✨":""}</div>`:""}
+   <div class="cxmas">${(S.flags.fb||[]).length||S.flags.bonus?"Bravo – auch in den Ferien drangeblieben!":"Frohe Weihnachten und schöne Ferien!"}</div>
    <div class="csign"><div>${date}</div><div>________________________<br>Lehrperson</div></div></div></div>`;
 }
 function printCert(){ $("#print").innerHTML=certHTML(); setTimeout(()=>{ try{ window.print(); }catch(e){} },150); }
@@ -2646,12 +2693,12 @@ function openMenu(){
     <div class="row"><img src="${monSpr()}" style="width:4.5em;image-rendering:pixelated" alt=""><div><b>${monName()}</b> Lv ${m.lvl}<br>KP ${m.hp}/${m.maxhp} · EP ${m.xp}/${xpNeed(m.lvl)}<br><small>${ATKS[lineOf(m)].map(a=>a.lv<=m.lvl?`${a.name} (St. ${a.st})`:`??? ab Lv ${a.lv}`).join(" · ")}</small></div></div>
     <p>Tasche: ${S.items.trank} Heiltrank · ${S.items.supertrank} Supertrank · ${S.items.formel} Formel-Rolle · ${S.items.sanduhr} Sanduhr · ${S.items.gluck} Glücksmünze</p>
    </div><div style="flex:1"><h3>Ordenskasten</h3><div class="list">${ARENA_ORDER.map(id=>`<div class="item ${S.badges.includes(id)?"":"done"}">${badgeSVG(id,!S.badges.includes(id)).replace("<svg",'<svg class="bmini"')}<div class="grow"><b>${BADGES[id].name}</b> <small>${BADGES[id].topic}</small></div></div>`).join("")}</div></div></div>
-   <div class="col" style="margin-top:.5em"><button class="btn" data-act="close">Weiterspielen</button><button class="btn" data-act="tod">Tageszeit: ${({tag:"Tag",abend:"Abend",nacht:"Nacht",auto:"wie draussen"})[S.flags.tod||"tag"]}</button><button class="btn" data-act="music">${MUSIC_OK()?"Töne & Weihnachtsmusik":"Töne"}: ${MU.on?"an":"aus"}</button>${TESTMODE()?`<button class="btn" data-act="warp">Schnellreise (Testkonto)</button>`:""}<button class="btn" data-act="team">Team</button><button class="btn" data-act="dex">Zahldex</button><button class="btn" data-act="guide">Spielanleitung</button>${S.flags.finaleDone?`<button class="btn" data-act="cert">Urkunde drucken</button>`:""}${ONLINE?`<button class="btn" data-act="logout">Abmelden</button>`:`<button class="btn" data-act="teacher">Lehrerbereich</button>`}</div>`,{name:"menu",onAct:a=>{ if(a==="logout") logout(); if(a==="music"){ setMusic(!MU.on); openMenu(); } if(a==="tod"){ const o=["tag","abend","nacht","auto"]; S.flags.tod=o[(o.indexOf(S.flags.tod||"tag")+1)%4]; save(); openMenu(); } if(a==="warp") warpPanel(); if(a==="close") closePanel(); if(a==="team") teamPanel(); if(a==="dex") dexPanel(); if(a==="guide") guide(); if(a==="cert") printCert(); if(a==="teacher") pinGate(teacherPanel,openMenu); }});
+   <div class="col" style="margin-top:.5em"><button class="btn" data-act="close">Weiterspielen</button><button class="btn" data-act="tod">Tageszeit: ${({tag:"Tag",abend:"Abend",nacht:"Nacht",auto:"wie draussen"})[S.flags.tod||"tag"]}</button><button class="btn" data-act="music">${MUSIC_OK()?"Töne & Weihnachtsmusik":"Töne"}: ${MU.on?"an":"aus"}</button>${TESTMODE()?`<button class="btn" data-act="warp">Schnellreise (Testkonto)</button><button class="btn" data-act="wild">Wilde Zahlinge im Gras: ${S.flags.demoWild==="off"?"aus":"nachfragen"}</button>`:""}<button class="btn" data-act="team">Team</button><button class="btn" data-act="dex">Zahldex</button><button class="btn" data-act="guide">Spielanleitung</button>${S.flags.finaleDone?`<button class="btn" data-act="cert">Urkunde drucken</button>`:""}${ONLINE?`<button class="btn" data-act="logout">Abmelden</button>`:`<button class="btn" data-act="teacher">Lehrerbereich</button>`}</div>`,{name:"menu",onAct:a=>{ if(a==="logout") logout(); if(a==="music"){ setMusic(!MU.on); openMenu(); } if(a==="tod"){ const o=["tag","abend","nacht","auto"]; S.flags.tod=o[(o.indexOf(S.flags.tod||"tag")+1)%4]; save(); openMenu(); } if(a==="warp") warpPanel(); if(a==="wild"){ S.flags.demoWild=S.flags.demoWild==="off"?"":"off"; save(); openMenu(); } if(a==="close") closePanel(); if(a==="team") teamPanel(); if(a==="dex") dexPanel(); if(a==="guide") guide(); if(a==="cert") printCert(); if(a==="teacher") pinGate(teacherPanel,openMenu); }});
 }
 const TESTMODE=()=>!ONLINE||(SESSION&&SESSION.code==="test");
 function warpPanel(){
   const L=[["dorf","Nullingen & Formenweg",{x:22,y:27}],["tal","Einheiten-Tal",{x:21,y:21}],["insel","Dreisatz-Insel",{x:19,y:23}],["gipfel","Champion-Gipfel",{x:19,y:26}]];
-  openPanel(`<h2>Schnellreise</h2><p class="muted">Nur fürs Testkonto: direkt in jedes Gebiet reisen. In die Arenen kommst du trotzdem erst nach den Trainern und der Freigabe durch die Lehrperson.</p>
+  openPanel(`<h2>Schnellreise</h2><p class="muted">Nur fürs Testkonto: direkt in jedes Gebiet reisen. Du kannst aber auch zu Fuss, mit dem Boot und mit der Zahnradbahn reisen – im Testkonto ist alles offen, auch die Arenen. Trainer und wilde Zahlinge fragen zuerst, ob du kämpfen willst.</p>
    <div class="col">${L.map(([id,n])=>`<button class="btn" data-act="go:${id}" ${AREA.id===id?"disabled":""}>${n}</button>`).join("")}<button class="btn" data-act="close">Zurück</button></div>`,{name:"warp",onAct:a=>{
     if(a==="close") return openMenu(); if(!a.startsWith("go:")) return; const it=L.find(l=>l[0]===a.slice(3)); closePanel(); ROOM=null; OBJS=[]; changeArea(it[0],it[2].x,it[2].y,"down"); }});
 }
@@ -2666,6 +2713,7 @@ function teacherPanel(msg=""){
     <button class="btn" data-act="c20">+20 Münzen schenken</button>
     <button class="btn" data-act="lvl">Test: Zahling +1 Level</button>
     <button class="btn" data-act="fin">Weihnachtsfinale: ${s.finale?"FREIGEGEBEN":"noch gesperrt"}</button>
+    <button class="btn" data-act="fer">Ferienmodus: ${s.ferien?"AN":"aus"}</button>
     <button class="btn" data-act="sol">Lösungsblatt zum aktuellen Fehlerblatt drucken</button>
     <button class="btn" data-act="reset">Spielstand löschen</button>
     <button class="btn" data-act="back">Zurück</button>
@@ -2674,6 +2722,7 @@ function teacherPanel(msg=""){
     if(a==="secs"){ s.secs=Math.max(10,Math.min(180,s.secs+(d||1)*5)); save(); teacherPanel(); }
     if(a==="pass"){ const o=["off","errors","always"], i=o.indexOf(passMode()); s.pass=o[(i+(d||1)+3)%3]; save(); teacherPanel(); }
     if(a==="max"){ s.maxOpen=Math.max(0,Math.min(30,s.maxOpen+(d||1))); save(); teacherPanel(); }
+    if(a==="fer"){ s.ferien=!s.ferien; checkFinale(); save(); teacherPanel(s.ferien?"Ferienmodus an (auf diesem Laptop sofort aktiv, sonst ab 19.12.).":"Ferienmodus aus."); return; }
     if(a==="fin"){ s.finale=!s.finale; if(!s.finale) S.flags.finaleMsg=0; checkFinale(); if(AREA.id==="dorf") loadArea("dorf"); save(); teacherPanel(s.finale?"Weihnachtsfinale freigegeben. Der Baum steht beim Zuhause.":"Weihnachtsfinale gesperrt."); }
     if(a==="lvl"){ const m=S.mon; m.lvl++; m.maxhp+=10; m.hp=m.maxhp; save(); hud(); const ev=nextEvo(m); if(ev){ closePanel(); evolve(m,ev); return; } teacherPanel(`${monName()} ist jetzt Level ${m.lvl}.`); }
     if(a==="c20"){ S.coins+=20; save(); hud(); teacherPanel("+20 Münzen gutgeschrieben."); }
@@ -2694,7 +2743,7 @@ function setNet(st){ const el=$("#hNet"); if(!ONLINE||!SESSION){ el.style.displa
 const plain=k=>k==="hc"?"h_c":k;
 function summary(){
   const m=S.mon||{lvl:0,sp:"flammli"};
-  return {nick:S.name,mon:S.mon?MONS[m.sp].name:"",lvl:m.lvl,coins:S.coins,badges:S.badges.length,badgeIds:S.badges,caught:Object.values(S.dex).filter(v=>v==="caught").length,finale:!!S.flags.finaleDone,unlocked:Object.keys(S.unlocked||{}).filter(k=>S.unlocked[k]),correct:S.stats.correct,wrong:S.stats.wrong,go:S.stats.go||0,open:openErrs().length,printed:openErrs().filter(e=>e.printed).length,
+  return {nick:S.name,mon:S.mon?MONS[m.sp].name:"",lvl:m.lvl,coins:S.coins,badges:S.badges.length,badgeIds:S.badges,caught:Object.values(S.dex).filter(v=>v==="caught").length,finale:!!S.flags.finaleDone,fb:(S.flags.fb||[]).length,bonus:!!S.flags.bonus,unlocked:Object.keys(S.unlocked||{}).filter(k=>S.unlocked[k]),correct:S.stats.correct,wrong:S.stats.wrong,go:S.stats.go||0,open:openErrs().length,printed:openErrs().filter(e=>e.printed).length,
     team:S.team.map(x=>`${MONS[x.sp].name} Lv. ${x.lvl}`),
     errs:openErrs().slice(-25).map(e=>{ if(isU(e)) return {txt:taskPlain(e),user:e.user,ans:`${fa(e)} ${unitOf(e)}`,printed:!!e.printed}; const F=FIGS[e.fig]; return {txt:`${F.name}: ${e.given.map(k=>`${plain(k)} = ${f(e.vals[k])} ${F.units[k]}`).join(", ")} → gesucht ${plain(e.ask)}`,user:e.user,ans:`${f(e.answer)} ${F.units[e.ask]}`,printed:!!e.printed}; })};
 }

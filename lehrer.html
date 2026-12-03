@@ -48,6 +48,7 @@ tr.s:hover td{background:#fffbe9}
 .nm b{font-size:16px}.nm small{display:block;color:#666}
 .pill{display:inline-block;border:1.5px solid var(--ink);border-radius:6px;padding:0 7px;font-size:13px;font-weight:600;white-space:nowrap}
 .pill.ok{background:#b8f0c8}.pill.no{background:#ffc9c2}.pill.wait{background:#cfe3ff}.pill.off{background:#eee;color:#777}
+.pill.fer{background:#fff3c4;border-color:#d4af37;color:#7a5a00;margin-top:3px}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 tr.det td{background:#fff;padding:10px 16px}
 .err{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;font-size:14px;padding:4px 0;border-bottom:1px dashed var(--line)}
@@ -78,7 +79,7 @@ tr.det td{background:#fff;padding:10px 16px}
 .cstats{display:flex;gap:4mm;justify-content:center}.cstats div{border:.4mm solid #b8860b;border-radius:2mm;padding:2mm 3mm;width:36mm;background:#fff}
 .cstats b{display:block;font-size:20pt;color:#8a5a00}.cstats span{font-size:9pt}
 .cbadges{display:flex;gap:6mm;justify-content:center;margin:6mm 0 3mm}.cbadges div{width:30mm;font-size:8.5pt}.cbadges svg{width:22mm;height:22mm;display:block;margin:0 auto 1mm}
-.cteamtxt{font-size:11pt;margin-top:3mm}.cxmas{font-family:Georgia,serif;font-size:16pt;color:#a12d2d;margin-top:auto}
+.cteamtxt{font-size:11pt;margin-top:3mm}.cfer{font-size:11pt;margin-top:3mm;padding:2mm 4mm;border:2px dashed #d4af37;border-radius:3mm;background:#fff8dc}.cxmas{font-family:Georgia,serif;font-size:16pt;color:#a12d2d;margin-top:auto}
 .csign{display:flex;justify-content:space-between;width:100%;margin-top:8mm;font-size:10pt;text-align:center}
 </style>
 </head>
@@ -152,7 +153,8 @@ function printCerts(){
      <div class="cstats"><div><b>${s.correct||0}</b><span>Aufgaben richtig</span></div><div><b>${q}&thinsp;%</b><span>Trefferquote</span></div><div><b>${b.length}/4</b><span>Orden</span></div><div><b>${s.caught||0}</b><span>Zahlinge im Zahldex</span></div></div>
      <div class="cbadges">${ARENAS.map(a=>`<div>${badgeSVG(a.id,!b.includes(a.id))}<span>${BNAME[a.id]}</span></div>`).join("")}</div>
      <div class="cteamtxt">Team: ${esc((s.team||[]).join(" · "))}</div>
-     <div class="cxmas">Frohe Weihnachten und schöne Ferien!</div><div class="csign"><div>${date}</div><div>________________________<br>Lehrperson</div></div></div></div>`; }).join("");
+     ${s.fb||s.bonus?`<div class="cfer">🎁 <b>Ferien-Bonus:</b> ${s.fb?`${s.fb} Orden in den Ferien geholt`:""}${s.fb&&s.bonus?" · ":""}${s.bonus?"Ferien-Zahling Funkelix gefangen ✨":""}</div>`:""}
+     <div class="cxmas">${s.fb||s.bonus?"Bravo – auch in den Ferien drangeblieben!":"Frohe Weihnachten und schöne Ferien!"}</div><div class="csign"><div>${date}</div><div>________________________<br>Lehrperson</div></div></div></div>`; }).join("");
   setTimeout(()=>window.print(),150);
 }
 const pm=st=>st.pass===true?"errors":st.pass===false?"off":(st.pass||"always");
@@ -176,9 +178,13 @@ function render(){
    <span style="flex-basis:100%;height:0"></span>
    <label>Weihnachtsfinale <span class="pill ${st.finale?"ok":"off"}">${st.finale?"freigegeben":"noch gesperrt"}</span></label>
    <button class="btn" id="cfin">${st.finale?"Finale wieder sperren":"Weihnachtsfinale für alle freigeben"}</button>
+   <span style="flex-basis:100%;height:0"></span>
+   <label>Ferienmodus <span class="pill ${st.ferien?"ok":"off"}">${st.ferien?"an (aktiv ab 19.12.)":"aus"}</span></label>
+   <button class="btn" id="cfer" title="Ab dem 19.12.: Arenen ohne Fehlerblatt (nur Trainer besiegen), Ferien-Orden werden markiert, der geheime Ferien-Zahling Funkelix taucht in Nullingen auf. Nach den Ferien wieder ausschalten.">${st.ferien?"Ferienmodus ausschalten":"Ferienmodus freischalten"}</button>
    <button class="btn" id="ccert">Alle Urkunden drucken</button>`;
   $("#cfin").onclick=()=>setS("ALLE",{finale:!st.finale},st.finale?"Weihnachtsfinale gesperrt.":"Weihnachtsfinale freigegeben! Alle bekommen beim nächsten Speichern die Meldung.");
   $("#ccert").onclick=printCerts;
+  $("#cfer").onclick=()=>setS("ALLE",{ferien:!st.ferien},st.ferien?"Ferienmodus ausgeschaltet.":"Ferienmodus freigeschaltet! Er wird ab dem 19.12. aktiv. Der Nikolaus kündigt ihn im Weihnachtsfinale an.");
   $("#cls").querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>{ $("#cls").querySelectorAll("[data-ct]").forEach(x=>x.classList.toggle("on",x===b)); });
   $("#capply").onclick=()=>setS("ALLE",{timer:$("#cls [data-ct='1']").classList.contains("on"),secs:Math.max(10,Math.min(180,+$("#cs").value||60)),pass:$("#cp").value,maxOpen:Math.max(0,Math.min(30,+$("#cm").value||0))},"Einstellungen für alle gespeichert.");
   $("#tb").innerHTML=ROWS.map(r=>{
@@ -187,7 +193,7 @@ function render(){
     const arena=!r.played?'<span class="pill off">–</span>':badge?'<span class="pill ok">alle Orden ✓</span>':`<small>${nextA.short}:</small> `+(unl?'<span class="pill ok">freigegeben</span>':(mode==="off"||(mode==="errors"&&open<=set.maxOpen))?'<span class="pill ok">offen</span>':'<span class="pill no">gesperrt</span>')+(bIds.length?`<br><small>${bIds.length} Orden</small>`:"");
     const det=OPEN[r.code]?`<tr class="det"><td colspan="9">${(s.errs||[]).length?(s.errs||[]).map(e=>`<div class="err"><span>${esc(e.txt)}${e.printed?' <span class="pill wait">gedruckt</span>':""}</span><span class="usr">Antwort: ${esc(e.user)}</span><span class="ans">Lösung: ${esc(e.ans)}</span></div>`).join(""):'<span class="muted">Keine offenen Fehler.</span>'}${s.team&&s.team.length?`<p class="muted">Team: ${esc(s.team.join(", "))}</p>`:""}<p style="margin-top:10px"><button class="btn sm" data-ra="${r.code}" ${open?"":"disabled"}>Alle offenen Fehler als erledigt markieren</button> <small class="muted">auch ungedruckte – nur im Ausnahmefall</small></p><p style="margin-top:6px"><button class="btn sm danger" data-rc="${r.code}">Spielstand zurücksetzen</button> <small class="muted">Alles wird gelöscht, die Person beginnt wieder ganz von vorne.</small></p></td></tr>`:"";
     return `<tr class="s" data-c="${r.code}"><td class="nm"><b>${esc(r.name)}</b><small>${r.played?esc(s.nick||"")+" · "+r.code:r.code+" · noch nicht gespielt"}</small></td>
-     <td data-l="Zahling">${r.played?`${esc(s.mon)} Lv. ${s.lvl}`:"–"}</td><td class="num" data-l="Münzen">${r.played?s.coins:"–"}</td><td class="num" data-l="Orden">${r.played?s.badges:"–"}</td>
+     <td data-l="Zahling">${r.played?`${esc(s.mon)} Lv. ${s.lvl}`:"–"}</td><td class="num" data-l="Münzen">${r.played?s.coins:"–"}</td><td class="num" data-l="Orden">${r.played?s.badges:"–"}${s.fb?`<br><span class="pill fer" title="In den Ferien geholte Orden">🎁 +${s.fb} Ferien</span>`:""}${s.bonus?`<br><span class="pill fer" title="Geheimen Ferien-Zahling gefangen">✨ Funkelix</span>`:""}</td>
      <td class="num" data-l="Richtig / Falsch">${r.played?`${s.correct} / ${s.wrong}${s.go?`<br><small style="color:var(--bad);font-weight:700" title="So oft hat die Person alle Kämpfe verloren">Game over: ${s.go}</small>`:""}`:"–"}</td>
      <td data-l="Fehler">${r.played?`${open} offen${pr?` · <span class="pill wait">${pr} gedruckt</span>`:""}`:"–"}</td>
      <td data-l="Arena">${arena}</td><td data-l="Zuletzt">${ago(r.last)}${r.pending?` <span class="pill wait">${r.pending} wartet</span>`:""}</td>
