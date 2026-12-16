@@ -43,6 +43,7 @@ body{display:flex;align-items:center;justify-content:center;overflow:hidden}
 .btn,.opt{font:inherit;color:var(--ink);cursor:pointer}
 .btn{font-weight:600;background:#fff;border:.15em solid var(--ink);border-radius:.4em;padding:.35em .8em;margin:.15em .1em;position:relative}
 .btn:disabled,.opt:disabled{opacity:.35;cursor:not-allowed}
+.btn.pen{padding:.05em .4em;font-size:.85em;vertical-align:middle;margin-left:.3em}
 .cur{outline:.2em solid var(--ink);outline-offset:.12em;background:#fff3c4!important}
 .btn.cur::before,.mi.cur::before{content:"▶";position:absolute;left:-.95em;top:50%;transform:translateY(-50%);font-size:.85em}
 .col{display:flex;flex-direction:column;align-items:flex-start;gap:.15em;padding-left:1em}
@@ -1132,10 +1133,13 @@ const doorMid=b=>{ const xs=b.doors.map(d=>d[0]); return (Math.min(...xs)+Math.m
 const FLAGT={};
 function arenaFlag(c,b,cx,cy){
   if(!AREA.arena||b.id!=="arena"||!S.badges.includes(AREA.arena.id)||ROOM) return; const id=AREA.arena.id, now=performance.now(); S.flags.cp=S.flags.cp||{};
-  let k=1; if(!S.flags.cp[id]){ const vy=b.y*TS-cy; if(!FLAGT[id]){ if(mode!=="world"||vy<-10||vy>VH*TS-60) return; FLAGT[id]=now; } k=Math.min(1,(now-FLAGT[id])/1600); if(k>=1&&mode==="world"){ S.flags.cp[id]=1; save(); say("Checkpoint",[`Auf der ${b.name} weht jetzt deine Fahne!`,"Checkpoint gesetzt: Dein Fortschritt in diesem Gebiet ist gesichert."]); } }
-  const X=b.x*TS-cx+b.w*8+24, Y=b.y*TS-cy+50, h=Math.round(22*k), wave=Math.round(Math.sin(now/200));
-  px(c,"#1d1b26",X,Y-h,2,h); px(c,"#ffd166",X-1,Y-h-2,4,2);
-  if(k>.3){ const fy=Y-h+1; px(c,"#1d1b26",X+2,fy-1,14,10); px(c,"#38b764",X+2,fy,13,8+wave*0); px(c,"#2a8f4c",X+2,fy+6,13,2); px(c,"#fff",X+6,fy+4,1,1); px(c,"#fff",X+7,fy+5,1,1); px(c,"#fff",X+8,fy+4,1,1); px(c,"#fff",X+9,fy+3,1,1); px(c,"#fff",X+10,fy+2,1,1); }
+  const X=b.x*TS-cx-8, base=(b.y+b.h)*TS-cy-2, top=b.y*TS-cy+10, H=base-top;
+  let k=1; if(!S.flags.cp[id]){ if(!FLAGT[id]){ if(mode!=="world"||base<0||top>VH*TS) return; FLAGT[id]=now; sfx&&sfx("win"); }
+    k=Math.min(1,(now-FLAGT[id])/900); if(k>=1&&mode==="world"){ S.flags.cp[id]=1; save(); say("Checkpoint",[`Vor der ${b.name} weht jetzt deine Fahne!`,"Checkpoint gesetzt: Verlierst du einmal alle Kämpfe, startest du wieder hier in diesem Gebiet."]); } }
+  px(c,"rgba(0,0,0,.25)",X-2,base,7,2); px(c,"#1d1b26",X,top,3,H); px(c,"#c9ccd6",X+1,top,1,H); px(c,"#ffd166",X-1,top-3,5,3);
+  const fy=Math.round(base-14-(H-16)*(k*k*(3-2*k)));
+  for(let i=0;i<16;i++){ const w=Math.round(Math.sin(now/180-i*.45)*1.5*(i/16)); px(c,"#1d1b26",X+3+i,fy-1+w,1,12); px(c,i<15?"#38b764":"#1d1b26",X+3+i,fy+w,1,10); px(c,"#2a8f4c",X+3+i,fy+8+w,1,2); }
+  [[6,5],[7,6],[8,5],[9,4],[10,3],[11,2]].forEach(([dx,dy],n)=>{ const w=Math.round(Math.sin(now/180-dx*.45)*1.5*(dx/16)); px(c,"#fff",X+3+dx,fy+dy+w,1,1); });
 }
 function drawBuilding(c,b,cx,cy){
   const X=b.x*TS-cx, Y=b.y*TS-cy, W=b.w*TS, H=b.h*TS, rH=Math.floor(H*.48), mid=doorMid(b)-cx;
@@ -1185,10 +1189,56 @@ function onStep(){
   }
 }
 async function changeArea(id,x,y,dir){
-  clearKeys(); mode="cut"; INSIDE=null; ROOM=null;
+  clearKeys(); mode="cut"; INSIDE=null; ROOM=null; const from=AREA.id;
   await regionCard(id);
+  const walk=(from==="dorf"&&id==="tal")||(from==="tal"&&id==="dorf");
+  if(walk) await walkScene(id);
   S.pos={x,y,dir,area:id}; placePlayer(); save();
-  await regionCardOut(); mode="world";
+  if(walk){ await sleep(150); $("#fade").classList.remove("on"); } else await regionCardOut();
+  mode="world";
+}
+/* ---------- Wanderung über den Formenweg ---------- */
+async function walkScene(to){
+  const ov=$("#trip"), c=$("#tripC").getContext("2d"), cap=$("#tripCap"), R=to==="tal", snow=XMAS();
+  cap.textContent=R?"Über den Formenweg ins Einheiten-Tal!":"Zurück nach Nullingen"; ov.classList.add("show");
+  cap.classList.remove("show"); void cap.offsetWidth; cap.classList.add("show"); regionCardOut();
+  const mon=new Image(); mon.src=sprite(S.mon.sp);
+  const dur=4300, t0=performance.now(); let run=true;
+  const flakes=Array.from({length:40},()=>[Math.random()*240,Math.random()*176,.5+Math.random()]);
+  const SH=["tri","circ","sq","tri","sq","circ"];
+  function shape(k,x,y,sz,col){ c.fillStyle="#1d1b26";
+    if(k==="tri"){ c.beginPath(); c.moveTo(x,y-sz-1); c.lineTo(x+sz*.8+1,y+1); c.lineTo(x-sz*.8-1,y+1); c.fill(); c.fillStyle=col; c.beginPath(); c.moveTo(x,y-sz); c.lineTo(x+sz*.8,y); c.lineTo(x-sz*.8,y); c.fill(); }
+    if(k==="circ"){ c.beginPath(); c.arc(x,y-sz/2,sz/2+1,0,7); c.fill(); c.fillStyle=col; c.beginPath(); c.arc(x,y-sz/2,sz/2,0,7); c.fill(); }
+    if(k==="sq"){ c.fillRect(x-sz/2-1,y-sz-1,sz+2,sz+2); c.fillStyle=col; c.fillRect(x-sz/2,y-sz,sz,sz); }
+    if(snow){ c.fillStyle="#fff"; c.fillRect(x-sz/3,y-sz-(k==="tri"?0:1),sz*.66,2); } }
+  function frame(now){
+    if(!run) return; const t=(now-t0)/1000, k=Math.min(1,(now-t0)/dur), dirS=R?1:-1, off=t*38;
+    const g=c.createLinearGradient(0,0,0,120); g.addColorStop(0,snow?"#a9c6e0":"#7cc7f2"); g.addColorStop(1,snow?"#e8f0f7":"#d6f0ff"); c.fillStyle=g; c.fillRect(0,0,240,176);
+    c.fillStyle="#fff3b0"; c.beginPath(); c.arc(R?200:40,26,11,0,7); c.fill();
+    // ferne Berge (langsam)
+    c.fillStyle=snow?"#c3cfdc":"#9fb6c9"; for(let i=-1;i<6;i++){ const bx=((i*70-off*.15*dirS)%420+420)%420-90; c.beginPath(); c.moveTo(bx,96); c.lineTo(bx+40,46+(i%2)*12); c.lineTo(bx+80,96); c.fill(); c.fillStyle="#fff"; c.beginPath(); c.moveTo(bx+33,55+(i%2)*12); c.lineTo(bx+40,46+(i%2)*12); c.lineTo(bx+47,55+(i%2)*12); c.fill(); c.fillStyle=snow?"#c3cfdc":"#9fb6c9"; }
+    // Hügel (mittel)
+    c.fillStyle=snow?"#dfe8ef":"#6fbf4a"; for(let i=-1;i<7;i++){ const hx=((i*60-off*.4*dirS)%420+420)%420-80; c.beginPath(); c.ellipse(hx,104,48,22,0,Math.PI,0); c.fill(); }
+    c.fillRect(0,100,240,20);
+    // Formen-Bäume (schnell)
+    const COLS=["#2e9e5b","#38b764","#ffd166","#ef7d57","#3a6ea5","#9d4edd"];
+    for(let i=-1;i<9;i++){ const tx=((i*34-off*.9*dirS)%340+340)%340-50; const kind=SH[(i+60)%6]; c.fillStyle="#6b4f3a"; c.fillRect(tx-1,104,3,12); shape(kind,tx+.5,106,13+(i%3)*3,COLS[(i+60)%6]); }
+    // Weg
+    c.fillStyle=snow?"#eef3f7":"#5fae45"; c.fillRect(0,116,240,60); c.fillStyle=snow?"#d9cfc0":"#e3c28b"; c.fillRect(0,128,240,22);
+    c.fillStyle=snow?"#c8bba8":"#cfa86d"; for(let x=-20;x<260;x+=18){ const xx=((x-off*dirS)%278+278)%278-18; c.fillRect(Math.round(xx),136+(x%36?4:-2),5,2); }
+    // Schild am Ende
+    if(k>.55){ const sx=Math.round((R?250:-30)-dirS*(k-.55)/.45*120); c.fillStyle="#6b4f3a"; c.fillRect(sx,110,3,22); c.fillStyle="#1d1b26"; c.fillRect(sx-30,100,64,14); c.fillStyle="#f6e3bd"; c.fillRect(sx-29,101,62,12);
+      c.fillStyle="#1d1b26"; c.font="bold 7px sans-serif"; c.textAlign="center"; c.fillText(R?"Einheiten-Tal →":"← Nullingen",sx+2,110); }
+    // Figur + Zahling
+    const step=Math.floor(t*6)%2, px0=R?112:120, by=Math.round(138);
+    drawChar(c,px0,by-16,S.look,R?"right":"left",step);
+    if(mon.complete){ const mx=px0-dirS*24, my=by-14+Math.round(Math.abs(Math.sin(t*6))*-3); c.save(); if(!R){ c.translate(mx+16,0); c.scale(-1,1); c.drawImage(mon,0,my,16,16); } else c.drawImage(mon,mx,my,16,16); c.restore(); }
+    if(snow){ c.fillStyle="#fff"; flakes.forEach(f=>{ const x=((f[0]+Math.sin(t+f[1])*6-off*.3*dirS)%240+240)%240, y=(f[1]+t*20*f[2])%176; c.fillRect(Math.round(x),Math.round(y),f[2]>1?2:1,f[2]>1?2:1); }); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  await sleep(dur);
+  const fl=$("#fade"); fl.classList.add("on"); await sleep(450); run=false; ov.classList.remove("show");
 }
 const FLED=new Set();
 function trainerSpots(n){
@@ -2037,7 +2087,7 @@ function backURL(L){
   c.putImageData(new ImageData(o,W,H),0,0); return backURL.c[k]=cv.toDataURL();
 }
 function startBattle(cfg){
-  clearKeys(); mode="battle"; $("#dialog").style.display="none"; dq=null; cfg.enemies.forEach(e=>{ if(!S.dex[e.sp]) S.dex[e.sp]="seen"; }); B={...cfg,ei:0,hint:false,lucky:false}; B.enemies.forEach(e=>{ e.hp=e.hp0||e.maxhp; });
+  clearKeys(); mode="battle"; $("#dialog").style.display="none"; dq=null; cfg.enemies.forEach(e=>{ if(!S.dex[e.sp]) S.dex[e.sp]="seen"; }); B={...cfg,ei:cfg.ei0||0,hint:false,lucky:false}; delete B.ei0; B.enemies.forEach(e=>{ e.hp=cfg.resume&&e.hp!=null?e.hp:(e.hp0||e.maxhp); });
   const fl=$("#flash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
   setTimeout(async()=>{
     $("#battle").classList.add("show"); $("#scene").classList.remove("task");
@@ -2045,7 +2095,10 @@ function startBattle(cfg){
     updBoxes();
     const e=curE();
     showSpr($("#pSpr"),backURL(S.look),"inL");
-    if(B.tlook){
+    if(B.resume){
+      showSpr($("#eSpr"),sprite(e.sp),"inR"); $("#eBox").style.visibility="visible";
+      await bmsg(B.tlook?`Weiter geht's: ${B.short} wartet mit ${eName(e)} auf dich!`:`Weiter geht's: ${eName(e)} ist noch da!`);
+    } else if(B.tlook){
       showSpr($("#tSpr"),charURL(B.tlook),"inR");
       await bmsg(`${B.trainer} möchte kämpfen!`);
       await bmsg(`${B.short}: «${B.say}»`);
@@ -2063,8 +2116,14 @@ function startBattle(cfg){
     battleLoop();
   },420);
 }
+function battleSnap(){ if(!B) return; try{ const {onWin,...rest}=B; S.bsave={...JSON.parse(JSON.stringify(rest)),ei0:B.ei,resume:true}; delete S.bsave.ei; save(); }catch(e){} }
+function resumeBattle(){ const c=S.bsave; if(!c) return false; delete S.bsave;
+  if(c.kind==="trainer"&&c.tid) c.onWin=()=>{ S.beaten[c.tid]=true; FLED.delete(c.tid); };
+  if(c.kind==="boss"&&c.badge) c.onWin=()=>{ if(!S.badges.includes(c.badge)) S.badges.push(c.badge); };
+  startBattle(c); return true; }
 async function battleLoop(){
   while(B){
+    battleSnap();
     $("#bText").textContent=`Was soll ${monName()} tun?`;
     const menu=[{label:"KAMPF",k:"fight"},{label:"TASCHE",k:"bag"}]; if(B.kind==="wild") menu.push({label:"FANGEN",sub:`Würfelnetz ×${S.items.netz||0}`,k:"catch"}); menu.push({label:"TEAM",dis:S.team.length<2,k:"team"},{label:"FLUCHT",k:"flee"});
     const c=["fight","bag","catch","team","flee"].indexOf(menu[await bmenu(menu)].k);
@@ -2397,7 +2456,7 @@ async function badgeCeremony(id){
   ov.classList.remove("show"); mode="world"; save(); hud();
 }
 function afterBadge(id){
-  loadArea(AREA.id);
+  if(!ROOM) loadArea(AREA.id);
   if(FERIEN()&&!(S.flags.fb||[]).includes(id)){ S.flags.fb=[...(S.flags.fb||[]),id]; save(); const n=S.flags.fb.length;
     GAMEMSGS.push(`🎁 Ferien-Orden! Gratuliere – das ist schon dein ${n}. Orden in den Ferien!`,"Druck nach den Ferien deine neue Urkunde aus (Menü → Urkunde drucken) und bring sie deiner Lehrperson. Dafür gibt es eine Belohnung!"); }
   if(id==="formen") say("Bauarbeiter Toni",["He, gratuliere zum Formen-Orden!","Ich habe die Absperrung auf dem Formenweg weggeräumt. Der Weg nach Osten ins Einheiten-Tal ist frei!","Dort musst du Längen, Flächen, Volumen, Gewichte und Zeiten umrechnen. Viel Glück!"]);
@@ -2427,7 +2486,7 @@ async function evolve(m,to){
   await evoMsg(`KP ${oldMax} → ${m.maxhp}. ${MONS[to].name} ist jetzt viel stärker!`);
   ov.classList.remove("show"); mode="world"; hud(); save();
 }
-async function lose(){
+async function lose(){ delete S.bsave;
   const lost=Math.max(0,Math.floor(S.coins*.25)); S.coins-=lost; healAll(); S.stats.go=(S.stats.go||0)+1;
   await gameOver(lost);
   S.pos={x:AREA.heal.x,y:AREA.heal.y,dir:"down",area:AREA.id}; placePlayer();
@@ -2441,7 +2500,7 @@ function gameOver(lost){ return new Promise(res=>{
   $("#app").appendChild(ov); sfx("bad");
   setTimeout(()=>{ const go=e=>{ if(e&&e.type==="keydown"&&!["Enter"," "].includes(e.key)) return; if(e) e.preventDefault(); removeEventListener("keydown",go,true); ov.remove(); res(); }; addEventListener("keydown",go,true); ov.onclick=()=>go(); },1600);
 }); }
-function endBattle(){ $("#battle").classList.remove("show"); $("#scene").classList.remove("task"); BU.state="idle"; B=null; mode="world"; save(); hud(); }
+function endBattle(){ delete S.bsave; $("#battle").classList.remove("show"); $("#scene").classList.remove("task"); BU.state="idle"; B=null; mode="world"; save(); hud(); }
 const WILD=[{sp:"kantling",figs:["rect","square"],w:3},{sp:"kreisel",figs:["circle"],w:3},{sp:"wuerfli",figs:["cube","cuboid"],w:3},{sp:"dreiecko",figs:["triangle"],w:2},{sp:"diagonix",figs:["pyth"],w:1}];
 function wildEncounter(){ const bag=[]; AREA.wild.filter(w=>w.figs.every(geoOK)).forEach(w=>{ for(let i=0;i<w.w;i++) bag.push(w); }); const w=pick(bag); const hp0=Math.random()<.35?Math.round(90*(.45+Math.random()*.4)):90; startBattle({kind:"wild",edmg:18,enemies:[{sp:w.sp,lvl:Math.max(AREA.minLvl||2,S.mon.lvl+ri(-2,1)),maxhp:90,hp0,figs:w.figs}]}); }
 function logError(t,user){ S.errors.push({id:Date.now()+"-"+ri(0,999),t:Date.now(),fig:t.fig,v:t.v,lvl:t.lvl,vals:t.vals,given:t.given,ask:t.ask,answer:t.answer,user,printed:false,stamped:false}); if(S.errors.length>100) S.errors.splice(0,S.errors.length-100); save(); }
@@ -2686,14 +2745,25 @@ function introWalk(){
 }
 
 /* ---------- Menü & Lehrerbereich ---------- */
-function openMenu(){
+function renamePanel(msg){
+  openPanel(`<h2>Spielname ändern</h2><p>So heisst du in Kalkulia. Andere sehen diesen Namen nicht – deine Lehrperson schon.</p>
+   <p><input id="renm" maxlength="12" autocomplete="off" value="${esc(S.name)}" style="font:inherit;font-size:1.2em;padding:.35em .6em;width:100%;max-width:16em;border:3px solid #1d1b26;border-radius:8px"></p>
+   ${msg?`<p style="color:#c0392b;font-weight:700">${msg}</p>`:""}<p class="muted">2 bis 12 Zeichen. Bitte keinen echten Namen und nichts Gemeines.</p>
+   <div class="col"><button class="btn" data-act="ok">Speichern</button><button class="btn" data-act="back">Abbrechen</button></div>`,
+   {name:"rename",onBack:()=>openMenu(),onAct:a=>{ if(a==="back") return openMenu();
+     const v=($("#renm").value||"").replace(/[<>"'`]/g,"").replace(/\s+/g," ").trim();
+     if(v.length<2) return renamePanel("Der Name ist zu kurz.");
+     S.name=v; save(); hud(); openMenu(); }});
+  setTimeout(()=>{ const i=$("#renm"); if(i){ i.focus(); i.select(); } },60);
+}
+function openMenu(){ if(lastIdx.menu==null) lastIdx.menu=1;
   const m=S.mon;
   openPanel(`<h2>Menü</h2><div class="cgrid"><div style="flex:1">
-    <div class="row"><img src="${charURL(S.look)}" style="width:4em;image-rendering:pixelated" alt=""><div><b style="font-size:1.2em">${esc(S.name)}</b><br>${S.coins} Münzen · ${S.stats.correct} richtig · ${S.stats.wrong} falsch</div></div>
+    <div class="row"><img src="${charURL(S.look)}" style="width:4em;image-rendering:pixelated" alt=""><div><b style="font-size:1.2em">${esc(S.name)}</b> <button class="btn pen" data-act="name" title="Spielnamen ändern" aria-label="Spielnamen ändern">✏️</button><br>${S.coins} Münzen · ${S.stats.correct} richtig · ${S.stats.wrong} falsch</div></div>
     <div class="row"><img src="${monSpr()}" style="width:4.5em;image-rendering:pixelated" alt=""><div><b>${monName()}</b> Lv ${m.lvl}<br>KP ${m.hp}/${m.maxhp} · EP ${m.xp}/${xpNeed(m.lvl)}<br><small>${ATKS[lineOf(m)].map(a=>a.lv<=m.lvl?`${a.name} (St. ${a.st})`:`??? ab Lv ${a.lv}`).join(" · ")}</small></div></div>
     <p>Tasche: ${S.items.trank} Heiltrank · ${S.items.supertrank} Supertrank · ${S.items.formel} Formel-Rolle · ${S.items.sanduhr} Sanduhr · ${S.items.gluck} Glücksmünze</p>
    </div><div style="flex:1"><h3>Ordenskasten</h3><div class="list">${ARENA_ORDER.map(id=>`<div class="item ${S.badges.includes(id)?"":"done"}">${badgeSVG(id,!S.badges.includes(id)).replace("<svg",'<svg class="bmini"')}<div class="grow"><b>${BADGES[id].name}</b> <small>${BADGES[id].topic}</small></div></div>`).join("")}</div></div></div>
-   <div class="col" style="margin-top:.5em"><button class="btn" data-act="close">Weiterspielen</button><button class="btn" data-act="tod">Tageszeit: ${({tag:"Tag",abend:"Abend",nacht:"Nacht",auto:"wie draussen"})[S.flags.tod||"tag"]}</button><button class="btn" data-act="music">${MUSIC_OK()?"Töne & Weihnachtsmusik":"Töne"}: ${MU.on?"an":"aus"}</button>${TESTMODE()?`<button class="btn" data-act="warp">Schnellreise (Testkonto)</button><button class="btn" data-act="wild">Wilde Zahlinge im Gras: ${S.flags.demoWild==="off"?"aus":"nachfragen"}</button>`:""}<button class="btn" data-act="team">Team</button><button class="btn" data-act="dex">Zahldex</button><button class="btn" data-act="guide">Spielanleitung</button>${S.flags.finaleDone?`<button class="btn" data-act="cert">Urkunde drucken</button>`:""}${ONLINE?`<button class="btn" data-act="logout">Abmelden</button>`:`<button class="btn" data-act="teacher">Lehrerbereich</button>`}</div>`,{name:"menu",onAct:a=>{ if(a==="logout") logout(); if(a==="music"){ setMusic(!MU.on); openMenu(); } if(a==="tod"){ const o=["tag","abend","nacht","auto"]; S.flags.tod=o[(o.indexOf(S.flags.tod||"tag")+1)%4]; save(); openMenu(); } if(a==="warp") warpPanel(); if(a==="wild"){ S.flags.demoWild=S.flags.demoWild==="off"?"":"off"; save(); openMenu(); } if(a==="close") closePanel(); if(a==="team") teamPanel(); if(a==="dex") dexPanel(); if(a==="guide") guide(); if(a==="cert") printCert(); if(a==="teacher") pinGate(teacherPanel,openMenu); }});
+   <div class="col" style="margin-top:.5em"><button class="btn" data-act="close">Weiterspielen</button><button class="btn" data-act="tod">Tageszeit: ${({tag:"Tag",abend:"Abend",nacht:"Nacht",auto:"wie draussen"})[S.flags.tod||"tag"]}</button><button class="btn" data-act="music">${MUSIC_OK()?"Töne & Weihnachtsmusik":"Töne"}: ${MU.on?"an":"aus"}</button>${TESTMODE()?`<button class="btn" data-act="warp">Schnellreise (Testkonto)</button><button class="btn" data-act="wild">Wilde Zahlinge im Gras: ${S.flags.demoWild==="off"?"aus":"nachfragen"}</button>`:""}<button class="btn" data-act="team">Team</button><button class="btn" data-act="dex">Zahldex</button><button class="btn" data-act="guide">Spielanleitung</button>${S.flags.finaleDone?`<button class="btn" data-act="cert">Urkunde drucken</button>`:""}${ONLINE?`<button class="btn" data-act="logout">Abmelden</button>`:`<button class="btn" data-act="teacher">Lehrerbereich</button>`}</div>`,{name:"menu",onAct:a=>{ if(a==="logout") logout(); if(a==="music"){ setMusic(!MU.on); openMenu(); } if(a==="tod"){ const o=["tag","abend","nacht","auto"]; S.flags.tod=o[(o.indexOf(S.flags.tod||"tag")+1)%4]; save(); openMenu(); } if(a==="name") return renamePanel(); if(a==="warp") warpPanel(); if(a==="wild"){ S.flags.demoWild=S.flags.demoWild==="off"?"":"off"; save(); openMenu(); } if(a==="close") closePanel(); if(a==="team") teamPanel(); if(a==="dex") dexPanel(); if(a==="guide") guide(); if(a==="cert") printCert(); if(a==="teacher") pinGate(teacherPanel,openMenu); }});
 }
 const TESTMODE=()=>!ONLINE||(SESSION&&SESSION.code==="test");
 function warpPanel(){
@@ -2806,7 +2876,9 @@ async function doLogin(saved){
   if(pickD) normState(pickD);
   applyServer({settings:r.settings,cmds:r.cmds},true);
   placePlayer(); if(mode==="panel") closePanel(); hud(); setNet("ok");
-  if(!S.created) controlsCard(()=>creator(true)); else say("",[`Willkommen zurück, ${S.name}!`]);
+  if(!S.created) controlsCard(()=>creator(true));
+  else if(S.bsave&&S.bsave.enemies) say("",[`Willkommen zurück, ${S.name}!`,"Du warst mitten in einem Kampf – er geht genau dort weiter, wo du aufgehört hast."],()=>resumeBattle());
+  else say("",[`Willkommen zurück, ${S.name}!`]);
 }
 const _saveLocal=saveLocal; saveLocal=function(){ S.savedAt=Date.now(); _saveLocal(); };
 
@@ -2850,6 +2922,7 @@ addEventListener("resize",fit); addEventListener("orientationchange",()=>setTime
 function startGame(){
   if(ONLINE){ let sv=null; try{ sv=JSON.parse(localStorage.getItem("kalkulia_session")); }catch(e){} if(sv) doLogin(sv); else loginPanel(); }
   else if(!S.created) controlsCard(()=>creator(true));
+  else if(S.bsave&&S.bsave.enemies) say("",["Du warst mitten in einem Kampf – er geht genau dort weiter, wo du aufgehört hast."],()=>resumeBattle());
 }
 let LANDED=false;
 function landingGo(){ if(LANDED) return; LANDED=true; const L=$("#landing"); L.classList.add("out"); setTimeout(()=>L.remove(),600); mode="world"; startGame(); }
